@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "chowchow-cloud": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/Users/jrcrosby/Projects/chowchow-cloud/mcp-server/index.js"
+      ],
+      "env": {
+        "CHOWCHOW_CLOUD_URL": "https://chowchow-cloud.jayare304.workers.dev",
+        "CHOWCHOW_CLOUD_KEY": "${CHOWCHOW_API_KEY}",
+        "CHOWCHOW_WORKSPACE": "${WORKSPACE}",
+        "CHOWCHOW_AGENT": "${AGENT_ID}"
+      }
+    }
+  }
+}

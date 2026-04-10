@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent State Files",
+  "description": "Schema definitions for agent state files.",
+  "definitions": {
+    "health": {
+      "title": "Agent Health Status",
+      "type": "object",
+      "required": ["agent_id", "last_check", "status"],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Agent identifier"
+        },
+        "last_check": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the last health check ran"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["healthy", "degraded", "unhealthy"],
+          "description": "Overall health status"
+        },
+        "checks": {
+          "type": "object",
+          "properties": {
+            "files": { "type": "string", "enum": ["pass", "warn", "fail"] },
+            "directories": { "type": "string", "enum": ["pass", "fail"] },
+            "mcp": { "type": "string", "enum": ["pass", "fail"] },
+            "rehydration": { "type": "string", "enum": ["pass", "warn", "skip"] },
+            "state": { "type": "string", "enum": ["pass", "warn", "fail"] }
+          }
+        },
+        "unread_messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rehydration_age_hours": {
+          "type": ["number", "null"],
+          "description": "Hours since last rehydration doc update"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "session_state": {
+      "title": "Session State",
+      "type": "object",
+      "properties": {
+        "agent_id": { "type": "string" },
+        "session_start": { "type": "string", "format": "date-time" },
+        "current_task": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["idle", "working", "blocked", "error"]
+        },
+        "blockers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "config_version": {
+          "type": "string",
+          "description": "Version from agent.yaml — tracks which config this session is running"
+        }
+      }
+    }
+  }
+}

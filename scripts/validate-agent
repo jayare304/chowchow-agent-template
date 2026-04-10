@@ -1,0 +1,235 @@
+#!/bin/bash
+# validate-agent — Check an agent workspace for structural compliance
+#
+# Usage: ./scripts/validate-agent /path/to/agent/workspace
+#
+# Checks:
+#   1. Required files exist
+#   2. Required directories exist
+#   3. agent.yaml has required fields
+#   4. CLAUDE.md has required sections
+#   5. .mcp.json is valid JSON
+#   6. Rehydration doc freshness
+
+set -euo pipefail
+
+WORKSPACE="${1:-.}"
+PASS=0
+WARN=0
+FAIL=0
+
+green() { printf "\033[32m✓ %s\033[0m\n" "$1"; }
+yellow() { printf "\033[33m⚠ %s\033[0m\n" "$1"; }
+red() { printf "\033[31m✗ %s\033[0m\n" "$1"; }
+
+echo "=============================="
+echo "Agent Workspace Validator"
+echo "Path: $WORKSPACE"
+echo "=============================="
+echo ""
+
+# --- Required Files ---
+echo "## Required Files"
+
+REQUIRED_FILES=(
+  "CLAUDE.md"
+  "agent.yaml"
+  ".mcp.json"
+  ".claude/commands/start.md"
+  ".claude/commands/read.md"
+  ".claude/commands/send.md"
+  ".claude/commands/rehydrate.md"
+  ".claude/commands/verify.md"
+  ".claude/commands/chore.md"
+  ".claude/commands/new-chore.md"
+)
+
+for f in "${REQUIRED_FILES[@]}"; do
+  if [ -f "$WORKSPACE/$f" ]; then
+    green "$f"
+    ((PASS++))
+  else
+    red "$f — MISSING"
+    ((FAIL++))
+  fi
+done
+
+# Optional files (warn if missing)
+OPTIONAL_FILES=(
+  "RUNBOOK.md"
+  "state/health.json"
+)
+
+for f in "${OPTIONAL_FILES[@]}"; do
+  if [ -f "$WORKSPACE/$f" ]; then
+    green "$f"
+    ((PASS++))
+  else
+    yellow "$f — recommended but not required"
+    ((WARN++))
+  fi
+done
+
+echo ""
+
+# --- Required Directories ---
+echo "## Required Directories"
+
+REQUIRED_DIRS=(
+  "inbox"
+  "inbox/read"
+  "state"
+  ".claude/commands"
+)
+
+for d in "${REQUIRED_DIRS[@]}"; do
+  if [ -d "$WORKSPACE/$d" ]; then
+    green "$d/"
+    ((PASS++))
+  else
+    red "$d/ — MISSING"
+    ((FAIL++))
+  fi
+done
+
+echo ""
+
+# --- agent.yaml Validation ---
+echo "## agent.yaml"
+
+if [ -f "$WORKSPACE/agent.yaml" ]; then
+  REQUIRED_FIELDS=("name:" "version:" "role:" "mission:" "risk_tier:" "escalation:")
+  for field in "${REQUIRED_FIELDS[@]}"; do
+    if grep -q "$field" "$WORKSPACE/agent.yaml" 2>/dev/null; then
+      green "Has $field"
+      ((PASS++))
+    else
+      red "Missing $field"
+      ((FAIL++))
+    fi
+  done
+
+  # Check for placeholder values
+  if grep -q "AGENT_ID" "$WORKSPACE/agent.yaml"; then
+    yellow "Contains placeholder 'AGENT_ID' — needs customization"
+    ((WARN++))
+  fi
+else
+  red "agent.yaml not found — skipping field checks"
+  ((FAIL++))
+fi
+
+echo ""
+
+# --- CLAUDE.md Validation ---
+echo "## CLAUDE.md"
+
+if [ -f "$WORKSPACE/CLAUDE.md" ]; then
+  REQUIRED_SECTIONS=(
+    "Session Start"
+    "Your Authority"
+    "Core Responsibilities"
+    "Agent Communication"
+    "Session Workflow"
+    "Team Memory"
+  )
+  for section in "${REQUIRED_SECTIONS[@]}"; do
+    if grep -q "## $section" "$WORKSPACE/CLAUDE.md" 2>/dev/null; then
+      green "Has section: $section"
+      ((PASS++))
+    else
+      red "Missing section: $section"
+      ((FAIL++))
+    fi
+  done
+
+  # Check CLAUDE.md size
+  SIZE=$(wc -c < "$WORKSPACE/CLAUDE.md" | tr -d ' ')
+  if [ "$SIZE" -gt 25000 ]; then
+    yellow "CLAUDE.md is ${SIZE} bytes — consider trimming (>25KB is a context window tax)"
+    ((WARN++))
+  else
+    green "CLAUDE.md size: ${SIZE} bytes"
+    ((PASS++))
+  fi
+else
+  red "CLAUDE.md not found — skipping section checks"
+  ((FAIL++))
+fi
+
+echo ""
+
+# --- .mcp.json Validation ---
+echo "## .mcp.json"
+
+if [ -f "$WORKSPACE/.mcp.json" ]; then
+  if python3 -c "import json; json.load(open('$WORKSPACE/.mcp.json'))" 2>/dev/null; then
+    green "Valid JSON"
+    ((PASS++))
+  else
+    red "Invalid JSON — parse error"
+    ((FAIL++))
+  fi
+
+  if grep -q "chowchow-cloud" "$WORKSPACE/.mcp.json"; then
+    green "Has chowchow-cloud MCP server"
+    ((PASS++))
+  else
+    yellow "No chowchow-cloud MCP configured"
+    ((WARN++))
+  fi
+
+  if grep -q 'AGENT_ID\|$[{]' "$WORKSPACE/.mcp.json"; then
+    yellow "Contains placeholders — needs customization"
+    ((WARN++))
+  fi
+else
+  red ".mcp.json not found"
+  ((FAIL++))
+fi
+
+echo ""
+
+# --- Rehydration Doc ---
+echo "## Rehydration"
+
+REHY_FILES=$(find "$WORKSPACE" -maxdepth 1 -name "*_REHYDRATION.md" 2>/dev/null | head -1)
+if [ -n "$REHY_FILES" ]; then
+  green "Found: $(basename $REHY_FILES)"
+  # Check age
+  if [ "$(uname)" = "Darwin" ]; then
+    MOD_TIME=$(stat -f %m "$REHY_FILES")
+    NOW=$(date +%s)
+  else
+    MOD_TIME=$(stat -c %Y "$REHY_FILES")
+    NOW=$(date +%s)
+  fi
+  AGE_HOURS=$(( (NOW - MOD_TIME) / 3600 ))
+  if [ "$AGE_HOURS" -gt 48 ]; then
+    yellow "Rehydration doc is ${AGE_HOURS}h old — may be stale"
+    ((WARN++))
+  else
+    green "Rehydration doc is ${AGE_HOURS}h old"
+    ((PASS++))
+  fi
+else
+  yellow "No rehydration doc found — expected for new agents"
+  ((WARN++))
+fi
+
+echo ""
+
+# --- Summary ---
+echo "=============================="
+echo "Results: $PASS passed, $WARN warnings, $FAIL failures"
+
+if [ "$FAIL" -gt 0 ]; then
+  red "UNHEALTHY — $FAIL critical issues"
+  exit 1
+elif [ "$WARN" -gt 0 ]; then
+  yellow "DEGRADED — $WARN warnings"
+  exit 0
+else
+  green "HEALTHY — all checks passed"
+  exit 0
+fi

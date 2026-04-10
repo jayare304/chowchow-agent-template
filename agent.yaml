@@ -1,0 +1,78 @@
+# Agent Manifest
+# This is the canonical machine-readable definition for this agent.
+# CLAUDE.md is generated/informed by this file — not the other way around.
+
+name: AGENT_ID
+version: "1.0.0"
+role: "Role Title"
+mission: "One-sentence mission statement"
+owner: "JR"
+
+# Track classification
+track: strategic | execution | quality | specialist | coordination | operations | intelligence
+
+# Authority boundaries
+authority:
+  owns:
+    - "Primary responsibility 1"
+    - "Primary responsibility 2"
+  does_not_own:
+    - "Boundary 1 (AGENT's domain)"
+    - "Boundary 2 (AGENT's domain)"
+
+# Risk tier determines approval requirements and logging depth
+# tier_0: read-only analysis
+# tier_1: low-risk content/code changes
+# tier_2: infra, deployment, external messaging
+# tier_3: prod-impacting, financial, legal, security-sensitive
+risk_tier: 1
+
+# Escalation path — who to contact when stuck or failing
+escalation:
+  primary: C0
+  secondary: JR
+  wolf_mode: C9
+
+# Tools this agent needs (maps to .mcp.json)
+tools:
+  required:
+    - chowchow-cloud
+  optional:
+    - supabase
+    - github
+    - vercel
+    - cloudflare
+
+# Workspace configuration
+workspace:
+  chowchow_workspace: chowchow-babybook
+  base_path: "/Users/jrcrosby/Desktop/Agents/goodkeep/AGENT_ID/"
+
+# Message types this agent accepts and emits
+messaging:
+  accepts:
+    - task_request
+    - status_request
+    - wolf_mode
+    - review_request
+  emits:
+    - task_completion
+    - status_update
+    - escalation
+    - review_result
+
+# Key relationships
+relationships:
+  - agent: C0
+    nature: "Receives work assignments, reports completion"
+  - agent: C3
+    nature: "Submits work for review"
+
+# Health check expectations
+health:
+  max_rehydration_age_hours: 48
+  required_state_files:
+    - "AGENT_ID_REHYDRATION.md"
+  required_directories:
+    - inbox
+    - .claude/commands

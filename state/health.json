@@ -1,0 +1,15 @@
+{
+  "agent_id": "AGENT_ID",
+  "last_check": null,
+  "status": "unhealthy",
+  "checks": {
+    "files": "fail",
+    "directories": "fail",
+    "mcp": "fail",
+    "rehydration": "skip",
+    "state": "fail"
+  },
+  "unread_messages": 0,
+  "rehydration_age_hours": null,
+  "notes": "Agent not yet configured. Run /verify after setup."
+}

@@ -1,0 +1,16 @@
+# Secrets — never commit real credentials
+.env
+*.secret
+
+# Runtime state (agent-specific, not template)
+# state/session_state.json  # Template version is committed
+# state/health.json         # Template version is committed
+
+# Processed messages
+inbox/read/*.md
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
